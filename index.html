@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEVKDMTEAM - Script Manager</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0d1117;
+      color: #e6edf3;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .logo-login {
+      width: 170px;
+      height: 170px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid #58a6ff;
+      display: block;
+      margin: 0 auto 24px auto;
+    }
+
+    .logo-small {
+      width: 90px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid #58a6ff;
+      display: block;
+      margin: 0 auto 14px auto;
+    }
+
+    h2 {
+      margin: 0 0 18px 0;
+      font-size: 20px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: #58a6ff;
+    }
+
+    textarea {
+      min-height: 180px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #238636;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    button:hover {
+      background: #2ea043;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-create {
+      background: #1f6feb;
+      margin-bottom: 14px;
+    }
+
+    .btn-create:hover {
+      background: #388bfd;
+    }
+
+    .error {
+      color: #f85149;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .result-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      text-align: left;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .result-title {
+      color: #3fb950;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .code-snippet {
+      display: block;
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 6px;
+      background: #161b22;
+      color: #ffa657;
+      font-family: Consolas, Monaco, monospace;
+      user-select: all;
+    }
+  </style>
+</head>
+<body>
+  <!-- MÀN HÌNH ĐĂNG NHẬP ADMIN -->
+  <div class="card" id="loginScreen">
+    <img
+      src="https://i.postimg.cc/sxtpPNVz/logo.jpg"
+      alt="Logo DEVKDMTEAM"
+      class="logo-login"
+    />
+    <input
+      type="password"
+      id="codeInput"
+      placeholder="Nhập mã xác nhận..."
+      autocomplete="off"
+    />
+    <div class="error hidden" id="errorMsg">Mã xác nhận không đúng!</div>
+    <button type="button" id="confirmBtn">Xác nhận</button>
+  </div>
+
+  <!-- TRANG CHÍNH ADMIN -->
+  <div class="card hidden" id="mainScreen">
+    <img
+      src="https://i.postimg.cc/sxtpPNVz/logo.jpg"
+      alt="Logo DEVKDMTEAM"
+      class="logo-small"
+    />
+    <h2>Trang Chính Admin</h2>
+
+    <button type="button" class="btn-create" id="openSubPageBtn">
+      Tạo Web Phụ
+    </button>
+
+    <div id="subPageForm" class="hidden">
+      <textarea
+        id="scriptInput"
+        placeholder="-- Nhập nội dung script.lua tại đây..."
+      ></textarea>
+      <button type="button" id="saveScriptBtn">Lưu & Tạo Link Phụ</button>
+    </div>
+
+    <div class="result-box hidden" id="resultBox"></div>
+  </div>
+
+  <script>
+    const ADMIN_CODE = "devkdmteam";
+    const BIN_ID = "6b10125375de94618d3d6e57";
+    const MASTER_KEY = "$2a$10$8sOrL7ntUyrX7p7lEOTzDurwiXmJNLK3SFn4wfC7ieKxSMp3N/Ft.";
+    const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+    const loginScreen = document.getElementById("loginScreen");
+    const mainScreen = document.getElementById("mainScreen");
+    const codeInput = document.getElementById("codeInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const confirmBtn = document.getElementById("confirmBtn");
+
+    const openSubPageBtn = document.getElementById("openSubPageBtn");
+    const subPageForm = document.getElementById("subPageForm");
+    const scriptInput = document.getElementById("scriptInput");
+    const saveScriptBtn = document.getElementById("saveScriptBtn");
+    const resultBox = document.getElementById("resultBox");
+
+    function handleLogin() {
+      const val = codeInput.value.trim();
+      if (val === ADMIN_CODE) {
+        errorMsg.classList.add("hidden");
+        loginScreen.classList.add("hidden");
+        mainScreen.classList.remove("hidden");
+      } else {
+        errorMsg.classList.remove("hidden");
+      }
+    }
+
+    confirmBtn.addEventListener("click", handleLogin);
+    codeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleLogin();
+    });
+
+    openSubPageBtn.addEventListener("click", () => {
+      subPageForm.classList.remove("hidden");
+      openSubPageBtn.classList.add("hidden");
+    });
+
+    async function fetchCurrentRecord() {
+      const res = await fetch(`${BIN_URL}/latest`, {
+        headers: {
+          "X-Master-Key": MASTER_KEY
+        }
+      });
+      if (!res.ok) {
+        throw new Error("Không đọc được dữ liệu từ JSONBin");
+      }
+      const data = await res.json();
+      return data.record && typeof data.record === "object" ? data.record : {};
+    }
+
+    async function saveRecordToBin(recordObj) {
+      const res = await fetch(BIN_URL, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Master-Key": MASTER_KEY
+        },
+        body: JSON.stringify(recordObj)
+      });
+      if (!res.ok) {
+        throw new Error("Không lưu được dữ liệu lên JSONBin");
+      }
+      return res.json();
+    }
+
+    saveScriptBtn.addEventListener("click", async () => {
+      const luaCode = scriptInput.value;
+      if (!luaCode.trim()) {
+        alert("Vui lòng nhập script.lua trước khi lưu!");
+        return;
+      }
+
+      saveScriptBtn.disabled = true;
+      saveScriptBtn.textContent = "Đang lưu lên JSONBin...";
+
+      try {
+        const currentRecord = await fetchCurrentRecord();
+        const id = Math.random().toString(36).substring(2, 10);
+
+        currentRecord[id] = {
+          script: luaCode,
+          createdAt: new Date().toISOString()
+        };
+
+        await saveRecordToBin(currentRecord);
+
+        const binRawUrl = `${BIN_URL}/latest`;
+
+        resultBox.classList.remove("hidden");
+        resultBox.innerHTML = `
+          <div class="result-title">Đã lưu vĩnh viễn lên JSONBin!</div>
+          <div><b>Script ID:</b> ${id}</div>
+          <div style="margin-top:6px;"><b>Link Bin JSON:</b> ${binRawUrl}</div>
+          <div style="margin-top:8px;"><b>Mẫu loadstring cho Delta (lấy theo ID "${id}"):</b></div>
+          <code class="code-snippet">local HttpService = game:GetService("HttpService")
+local data = HttpService:JSONDecode(game:HttpGet("${binRawUrl}"))
+local entry = data.record and data.record["${id}"]
+if entry and entry.script then
+    loadstring(entry.script)()
+end</code>
+        `;
+      } catch (err) {
+        alert("Lỗi: " + err.message);
+      } finally {
+        saveScriptBtn.disabled = false;
+        saveScriptBtn.textContent = "Lưu & Tạo Link Phụ";
+      }
+    });
+  </script>
+</body>
+</html>
